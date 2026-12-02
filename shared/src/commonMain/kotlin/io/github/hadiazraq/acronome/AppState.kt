@@ -36,8 +36,10 @@ class AppState(val services: PlatformServices) {
         if (library != null) return
         try {
             suspend fun read(name: String) = Res.readBytes("files/$name.json").decodeToString()
+            // The MEDLINE layer (adam.json) is GPL data that is not shipped in "Lite" builds: treat it as empty.
+            suspend fun readOptional(name: String) = try { read(name) } catch (t: Throwable) { "[]" }
             val core = read("core")
-            val adam = read("adam")
+            val adam = readOptional("adam")
             val hgnc = read("hgnc")
             library = withContext(Dispatchers.Default) { Library.build(core, adam, hgnc) }
         } catch (t: Throwable) {

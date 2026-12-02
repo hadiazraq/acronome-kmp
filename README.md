@@ -43,6 +43,15 @@ On a wide window the result cards carry their actions inline and a side rail rep
 
 > The desktop screenshots were taken on a Mac. **The Windows build has not been run on Windows yet**; see [Desktop / Windows app](#desktop--windows-app).
 
+## Download
+
+Pre-built **Lite** versions are on the [Releases page](https://github.com/hadiazraq/acronome-kmp/releases/latest):
+
+- **Android** (`Acronome-android-*-lite.apk`, Android 8 or newer): open the file on your phone and allow installs from that app when Android asks.
+- **Windows** (`Acronome-windows-*-lite.msi`, **preview**): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*. It hasn't been tested on a Windows PC yet.
+
+**Why "Lite"?** The downloads leave out the MEDLINE abbreviation layer (ADAM), which is GPL-licensed and is never redistributed in the Acronome projects. They have about 28,000 entries (hand-checked list and human genes) instead of about 62,000, and no "% of uses" bars. For the full version, build it yourself: see [Build and run](#build-and-run).
+
 ## Features
 
 Everything is shared between Android and desktop, and checked against the Swift app where the logic was ported.
@@ -53,7 +62,7 @@ Everything is shared between Android and desktop, and checked against the Swift 
 - **AI assistant (optional)**: Explain and Ask with **Claude** (Anthropic API) or **Gemini** (Google AI Studio). Same prompts and error handling as the Swift app; answers are marked "not verified". API keys are stored encrypted (Android Keystore, Windows DPAPI).
 - **Design**: the look of the Mac and iPhone apps (see [Look and feel](#look-and-feel)).
 
-41 unit tests run with `./gradlew :shared:desktopTest`. 9 of them need the MEDLINE data and skip when it is absent.
+44 unit tests run with `./gradlew :shared:desktopTest`. 9 of them need the MEDLINE data and skip when it is absent; 3 check that the app works without it.
 
 ## Build and run
 

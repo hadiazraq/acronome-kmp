@@ -107,7 +107,7 @@ private fun Home(library: Library, recent: List<String>, onPick: (String) -> Uni
         }
         SectionTitle("Library")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (s in listOf(Source.Core, Source.Hgnc, Source.Adam)) StatTile(formatCount(library.counts[s] ?: 0), s.label, Modifier.weight(1f))
+            for (s in listOf(Source.Core, Source.Hgnc, Source.Adam)) StatTile((library.counts[s] ?: 0).let { if (it == 0) "—" else formatCount(it) }, s.label, Modifier.weight(1f))
         }
     }
 }

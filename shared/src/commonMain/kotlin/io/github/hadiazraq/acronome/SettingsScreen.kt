@@ -115,7 +115,8 @@ fun SettingsScreen(library: Library, ai: AiKit, extra: (@Composable () -> Unit)?
                     if (i > 0) HairlineDivider(Modifier.padding(start = 16.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(src.longLabel, Modifier.weight(1f))
-                        Text(formatCount(library.counts[src] ?: 0), color = cs.onSurfaceVariant)
+                        val n = library.counts[src] ?: 0
+                        Text(if (n == 0 && src == Source.Adam) "Not in this build" else formatCount(n), color = cs.onSurfaceVariant)
                     }
                 }
             }
