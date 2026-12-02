@@ -118,6 +118,35 @@ class UserStoreTest {
         assertEquals(1, c.box)
     }
 
+    @Test fun importingAGarbageFileChangesNothing() {
+        val s = store()
+        s.upsertMine(MineEntry.blank("KEEP").copy(l = "keep me"), addCard = true)
+        val before = s.mine to s.cards
+        assertEquals("Couldn’t read that file.", importMessage(s, "this is not json"))
+        assertEquals("Couldn’t read that file.", importMessage(s, """{"mine":"nope"}"""))
+        assertEquals("Couldn’t read that file.", importMessage(s, ""))
+        assertEquals(before, s.mine to s.cards)
+    }
+
+    @Test fun importMessagesUseTheRightPlural() {
+        val s = store()
+        val one = """{"mine":[{"id":"m1","a":"AAA","l":"alpha"}]}"""
+        val two = """{"mine":[{"id":"m2","a":"BBB","l":"beta"},{"id":"m3","a":"CCC","l":"gamma"}]}"""
+        assertEquals("Imported 1 entry.", importMessage(s, one))
+        assertEquals("Imported 2 entries.", importMessage(s, two))
+        assertEquals("Imported 0 entries.", importMessage(s, one))   // already there
+    }
+
+    @Test fun cardsFromABackupAreMergedAndTheBackupWins() {
+        val s = store()
+        s.toggleCard(entry())
+        val id = entry().id
+        s.grade(id, 3)   // local progress: box 2
+        val backup = """{"mine":[],"cards":{"$id":{"a":"VTA","l":"ventral tegmental area","box":5,"due":1.0}}}"""
+        s.importData(backup)
+        assertEquals(5, s.cards[id]!!.box)   // same behaviour as the Swift app
+    }
+
     @Test fun exportRoundTrips() {
         val s = store()
         s.upsertMine(MineEntry.blank("RT").copy(l = "round trip", d = "d", de = "de"), addCard = true)

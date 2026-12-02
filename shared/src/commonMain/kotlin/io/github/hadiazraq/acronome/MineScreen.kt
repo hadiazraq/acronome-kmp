@@ -15,12 +15,32 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun MineScreen(store: UserStore) {
     var editing by remember { mutableStateOf<MineEntry?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf(false) }
+    val picker = rememberFilePicker()
     val sorted = store.mine.sortedBy { it.a.lowercase() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("My Entries", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            Box {
+                TextButton(onClick = { menu = true }) { Text("Backup") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Export backup") }, onClick = {
+                        menu = false
+                        picker.saveText("acronome-backup.json", store.exportData()) { ok ->
+                            message = if (ok) "Backup saved." else "The backup wasn’t saved."
+                        }
+                    })
+                    DropdownMenuItem(text = { Text("Import backup") }, onClick = {
+                        menu = false
+                        picker.openText { text ->
+                            if (text != null) message = importMessage(store, text)
+                        }
+                    })
+                }
+            }
             FilledTonalButton(onClick = { editing = MineEntry.blank() }) { Text("+ New") }
         }
         if (sorted.isEmpty()) {
@@ -39,6 +59,13 @@ fun MineScreen(store: UserStore) {
                 HorizontalDivider()
             }
         }
+    }
+    message?.let { m ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            text = { Text(m) },
+            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+        )
     }
     editing?.let { m -> MineEditor(m, isNew = store.mine.none { it.id == m.id }, store = store) { editing = null } }
 }
@@ -89,4 +116,12 @@ private fun MineEditor(initial: MineEntry, isNew: Boolean, store: UserStore, onC
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
     )
+}
+
+/** Merges a backup into the store and describes the result for the user. */
+internal fun importMessage(store: UserStore, text: String): String = try {
+    val n = store.importData(text)
+    "Imported $n entr${if (n == 1) "y" else "ies"}."
+} catch (t: Exception) {
+    "Couldn’t read that file."
 }

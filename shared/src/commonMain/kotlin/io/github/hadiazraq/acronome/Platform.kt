@@ -13,3 +13,15 @@ interface PlatformClipboard {
 
 @Composable
 expect fun rememberClipboard(): PlatformClipboard
+
+/** Lets the user pick where to save a text file, or choose a text file to open. */
+interface FilePicker {
+    /** Asks where to save [text]; [onDone] gets true if it was written, false if cancelled or failed. */
+    fun saveText(suggestedName: String, text: String, onDone: (Boolean) -> Unit)
+
+    /** Asks for a file to open; [onText] gets its text, or null if cancelled or unreadable. */
+    fun openText(onText: (String?) -> Unit)
+}
+
+@Composable
+expect fun rememberFilePicker(): FilePicker

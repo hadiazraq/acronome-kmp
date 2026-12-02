@@ -5,12 +5,13 @@ Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Andr
 **Status:** the Android app and the shared logic work and are tested.
 
 - **Lookup** (verified against the Swift app by 6 golden tests): abbreviation and term search, field filter, suggestions, detail page with PubMed/MeSH/HGNC/NCBI links.
-- **My Entries** and **Cards** (Leitner flashcards): ported from `UserStore.swift` (9 unit tests). State is saved as `state.json` in the **same format as the Swift apps and the web backup**, so backups are interchangeable (`UserStore.exportData/importData`, no UI for them yet).
+- **My Entries** and **Cards** (Leitner flashcards): ported from `UserStore.swift` (9 unit tests). State is saved as `state.json` in the **same format as the Swift apps and the web backup**, so backups are interchangeable (`UserStore.exportData/importData`)
+- **Backup export/import** (Mine tab → Backup): saves and loads the same JSON as the Swift apps and the web page, through the system file picker (Android) or a file dialog (desktop). Imports merge: existing entries are kept, new ones are added, cards from the file overwrite local ones (as in the Swift app). Bad files are refused without changing anything. Checked by decoding an Android export with the Swift app's own `Backup` type..
 - **Expand** (`Expander.swift`): finds abbreviations in pasted text, detects "long form (SF)" definitions (Schwartz & Hearst), handles plurals and hyphenated forms, picks the likeliest meaning from the surrounding text, and copies a glossary or an APA first-use version. Verified token-for-token against the Swift app on 7 sample texts (`ExpanderGoldenTest`). Copy and Paste work through `PlatformClipboard`.
 - **Settings + AI assistant** (`ClaudeCore.swift`): Explain (a saved, regeneratable note per meaning) and Ask (proposes meanings for abbreviations not in the database, with "Save to My Entries") using **Claude (Anthropic API)** or **Gemini (Google AI Studio)**. Same prompts and error handling as the Swift app (Gemini "thinking token" headroom, blocked/empty/MAX_TOKENS messages, custom model ID). 19 unit tests run against a fake HTTP server and check the exact requests sent to each provider. API keys are encrypted with the Android Keystore (desktop: a private file in the user folder, TODO: Credential Manager / Keychain). Verified on the emulator against the real Google endpoint with a fake key.
 - Tabs, system Back handling, state kept across rotation. Checked on the Android emulator, including a full app restart.
 
-`./gradlew :shared:desktopTest` runs all 38 tests on the Mac.
+`./gradlew :shared:desktopTest` runs all 41 tests on the Mac.
 
 **Not yet ported:** Settings and the Claude/AI features (`ClaudeCore.swift`, API key in Android Keystore), backup import/export UI and the Windows hotkey/tray shell.
 

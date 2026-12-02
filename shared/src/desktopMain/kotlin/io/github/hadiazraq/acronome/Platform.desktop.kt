@@ -2,6 +2,8 @@ package io.github.hadiazraq.acronome
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import java.awt.FileDialog
+import java.awt.Frame
 import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -43,5 +45,30 @@ actual fun rememberClipboard(): PlatformClipboard = remember {
         private val cb get() = Toolkit.getDefaultToolkit().systemClipboard
         override fun copy(text: String) = cb.setContents(StringSelection(text), null)
         override fun paste(): String? = runCatching { cb.getData(DataFlavor.stringFlavor) as? String }.getOrNull()
+    }
+}
+
+@Composable
+actual fun rememberFilePicker(): FilePicker = remember {
+    object : FilePicker {
+        override fun saveText(suggestedName: String, text: String, onDone: (Boolean) -> Unit) {
+            Thread {
+                val d = FileDialog(null as Frame?, "Save backup", FileDialog.SAVE)
+                d.file = suggestedName
+                d.isVisible = true
+                val name = d.file
+                if (name == null) onDone(false)
+                else onDone(runCatching { File(d.directory, name).writeText(text) }.isSuccess)
+            }.start()
+        }
+
+        override fun openText(onText: (String?) -> Unit) {
+            Thread {
+                val d = FileDialog(null as Frame?, "Open backup", FileDialog.LOAD)
+                d.isVisible = true
+                val name = d.file
+                onText(if (name == null) null else runCatching { File(d.directory, name).readText() }.getOrNull())
+            }.start()
+        }
     }
 }
