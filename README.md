@@ -1,78 +1,82 @@
-# Acronome-KMP
-
-<p>
-  <img src="docs/android-lookup.png" width="240" alt="Lookup"> <img src="docs/android-detail.png" width="240" alt="Result card"> <img src="docs/android-dark.png" width="240" alt="Dark mode">
+<p align="center">
+  <img src="docs/icon-512.png" width="128" alt="Acronome icon">
 </p>
 
-Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Android app and a desktop app (the Windows version).
+<h1 align="center">Acronome for Android and Windows</h1>
 
-**Status:** the Android app and the shared logic work and are tested.
+<p align="center"><b>The abbreviations of the life sciences, one shortcut away.</b><br>
+The Android and desktop (Windows) versions of <a href="https://github.com/hadiazraq/acronome">Acronome</a>, the macOS and iPhone app, written once in Kotlin Multiplatform with the same data, the same search logic and the same look.</p>
 
-- **Lookup** (verified against the Swift app by 6 golden tests): abbreviation and term search, field filter, suggestions, detail page with PubMed/MeSH/HGNC/NCBI links.
-- **My Entries** and **Cards** (Leitner flashcards): ported from `UserStore.swift` (9 unit tests). State is saved as `state.json` in the **same format as the Swift apps and the web backup**, so backups are interchangeable (`UserStore.exportData/importData`)
-- **Backup export/import** (Mine tab → Backup): saves and loads the same JSON as the Swift apps and the web page, through the system file picker (Android) or a file dialog (desktop). Imports merge: existing entries are kept, new ones are added, cards from the file overwrite local ones (as in the Swift app). Bad files are refused without changing anything. Checked by decoding an Android export with the Swift app's own `Backup` type..
-- **Expand** (`Expander.swift`): finds abbreviations in pasted text, detects "long form (SF)" definitions (Schwartz & Hearst), handles plurals and hyphenated forms, picks the likeliest meaning from the surrounding text, and copies a glossary or an APA first-use version. Verified token-for-token against the Swift app on 7 sample texts (`ExpanderGoldenTest`). Copy and Paste work through `PlatformClipboard`.
-- **Settings + AI assistant** (`ClaudeCore.swift`): Explain (a saved, regeneratable note per meaning) and Ask (proposes meanings for abbreviations not in the database, with "Save to My Entries") using **Claude (Anthropic API)** or **Gemini (Google AI Studio)**. Same prompts and error handling as the Swift app (Gemini "thinking token" headroom, blocked/empty/MAX_TOKENS messages, custom model ID). 19 unit tests run against a fake HTTP server and check the exact requests sent to each provider. API keys are encrypted with the Android Keystore (desktop: a private file in the user folder, TODO: Credential Manager / Keychain). Verified on the emulator against the real Google endpoint with a fake key.
-- Tabs, system Back handling, state kept across rotation. Checked on the Android emulator, including a full app restart.
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
+  <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows (preview)">
+  <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF" alt="Kotlin Multiplatform">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License">
+</p>
 
-`./gradlew :shared:desktopTest` runs all 41 tests on the Mac.
+## Screenshots
 
-**Not yet ported:** the Claude Code CLI provider (macOS only). **The Windows shell is built but has not been run on Windows yet** (see below).
+### Android
 
-Build notes: `compileSdk` is 37 because the current Compose libraries require it (install `platforms;android-37.0`).
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/android-lookup.png" alt="Android Lookup showing the meanings of PD"></td>
+<td width="33%" align="center"><img src="docs/android-detail.png" alt="Android result card for Parkinson's disease"></td>
+<td width="33%" align="center"><img src="docs/android-dark.png" alt="Android Lookup in dark mode"></td>
+</tr>
+<tr>
+<td valign="top"><b>Lookup.</b> Every meaning of an abbreviation, ranked by use, with the source of each. Pill search, Abbreviation or Term, and a field filter.</td>
+<td valign="top"><b>Result card.</b> Fields, definition, German term, how often the meaning is used in MEDLINE, links, and one-tap AI explanation, copy and flashcard.</td>
+<td valign="top"><b>Dark mode.</b> The same teal accent and quiet cards in light and dark.</td>
+</tr>
+</table>
 
-## Layout
+### Desktop
 
-| Module | What it is |
-|---|---|
-| `shared` | Compose UI + (soon) lookup logic. Targets: Android library and desktop JVM. Holds the 5 MB JSON data in `src/commonMain/composeResources/files/` (copied from `Acronome/Resources/data`). |
-| `androidApp` | Thin Android app, `MainActivity` calls `App()`. |
-| `desktopApp` | Thin Compose Desktop app. Packages to `.msi`/`.exe`/`.dmg`. |
+On a wide window the result cards carry their actions inline and a side rail replaces the tab bar. Expand has two panes with colour-highlighted text, and a quick panel opens from a global shortcut or the tray icon.
 
-Pinned: Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, Gradle 9.x, JDK 17+.
+<p align="center"><img src="docs/desktop-lookup.png" width="760" alt="Desktop Lookup showing the 28 meanings of PD"></p>
 
-## First commands (JAVA_HOME = Homebrew openjdk@17)
+<p align="center"><img src="docs/desktop-expand.png" width="760" alt="Desktop Expand with highlighted abbreviations and a glossary"></p>
+
+<p align="center"><img src="docs/desktop-quick-panel.png" width="720" alt="Desktop quick panel looking up VTA"></p>
+
+> The desktop screenshots were taken on a Mac. **The Windows build has not been run on Windows yet**; see [Desktop / Windows app](#desktop--windows-app).
+
+## Features
+
+Everything is shared between Android and desktop, and checked against the Swift app where the logic was ported.
+
+- **Lookup**: abbreviation and term search (English and German), field filter, "did you mean" suggestions, and every meaning ranked by use with its source (hand-checked, human gene, MEDLINE). Ported from `Library.swift`; 6 golden tests compare 60 queries with the Swift app's results.
+- **Expand**: paste a text and get a glossary of its abbreviations. Finds "long form (SF)" definitions (Schwartz & Hearst), handles plurals and hyphenated forms, picks the likeliest meaning from context, and copies the glossary or an APA first-use version. Ported from `Expander.swift`; checked token for token on 7 sample texts.
+- **My Entries and Cards**: your own abbreviations and Leitner flashcards (ported from `UserStore.swift`). Backup export and import use the **same JSON as the Swift apps and the web page**, so backups move between devices. Bad files are refused without changing anything.
+- **AI assistant (optional)**: Explain and Ask with **Claude** (Anthropic API) or **Gemini** (Google AI Studio). Same prompts and error handling as the Swift app; answers are marked "not verified". API keys are stored encrypted (Android Keystore, Windows DPAPI).
+- **Design**: the look of the Mac and iPhone apps (see [Look and feel](#look-and-feel)).
+
+41 unit tests run with `./gradlew :shared:desktopTest`. 9 of them need the MEDLINE data and skip when it is absent.
+
+## Build and run
+
+Requirements: JDK 17 or newer, and for Android the Android SDK with platform `android-37.0` (the current Compose libraries need it). The Gradle wrapper is included.
 
 ```bash
-export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
-./gradlew :shared:desktopTest          # tests on the Mac, no emulator
-./gradlew :desktopApp:run              # desktop UI as a Mac window
-./gradlew :androidApp:installDebug     # needs the Pixel_Acronome emulator running or a USB phone
+./gradlew :shared:desktopTest           # unit tests
+./gradlew :desktopApp:run               # the desktop app (any OS)
+./gradlew :androidApp:installDebug      # Android: an emulator must be running, or a phone connected by USB
+./gradlew :androidApp:assembleRelease   # signed release APK (see below)
 ```
 
-If the first sync fails, the likeliest cause is a plugin-version mismatch (AGP 9 uses the new `com.android.kotlin.multiplatform.library` plugin). Fix versions in `gradle/libs.versions.toml`.
+Before the first build, copy the data in (see [Data and licences](#data-and-licences)): `scripts/sync-data.sh`.
 
-## Roadmap
-
-1. ~~**Port the logic**~~ (done, see status) from `Acronome/Sources/Acronome/Library.swift` (~420 lines) into `shared/commonMain`:
-   - `norm`, `lfnorm`, `senseKey` (Greek letters, alpha/beta words, ASCII-alnum only). There is no `Normalizer` in common Kotlin: use `expect/actual` (`java.text.Normalizer` NFKD, strip `\p{Mn}`) with an actual in both `androidMain` and `desktopMain`.
-   - Build indexes from `core.json`, `adam.json`, `hgnc.json` (arrays of mixed-type rows: parse with `kotlinx.serialization` `JsonArray`). Merge MEDLINE rows into core entries by `senseKey`.
-   - `search`, `prefixMatches`, `fuzzy` (one-edit), `reverse` (English/German), `share`.
-   - Load via `Res.readBytes("files/core.json")`.
-2. **Golden tests:** compile `Library.swift` + `UserStore.swift` with a tiny Swift `main`, dump results for ~50 queries (search top 10, prefix, fuzzy, reverse totals) to `shared/src/desktopTest/resources/golden.json`, and assert the Kotlin output matches. Known risk: `localizedCaseInsensitiveCompare` tie-breaks.
-3. **UI:** lookup screen first (mirrors `iOS/Sources/LookupViews.swift`), then the other views, `UserStore` (my entries) and the Claude client (`ClaudeCore.swift`, API key in Android Keystore).
-4. **Windows desktop shell:** global hotkey + tray + quick-lookup window (spike this first; JNativeHook or JNA). Test in a Windows 11 ARM VM or GitHub Actions `windows-latest`.
-
-## Environment on this Mac
-
-Android SDK at `~/Library/Android/sdk` (API 35, emulator, arm64 image), AVD `Pixel_Acronome`, Android Studio in `/Applications`.
-
-## Release APK
-
-```bash
-export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
-./gradlew :androidApp:assembleRelease   # -> androidApp/build/outputs/apk/release/androidApp-release.apk
-```
-
-Signed with `signing/acronome-release.jks` using `keystore.properties` (both git-ignored; **back them up**: an app can only be updated by an APK signed with the same key). Not minified. Bump `versionCode`/`versionName` in `androidApp/build.gradle.kts` for each release.
+**Release APK.** `assembleRelease` signs with `signing/acronome-release.jks` using `keystore.properties`. Create your own with `keytool` (both paths are git-ignored) and **back them up**: an Android app can only be updated by an APK signed with the same key. Without them the release build is unsigned. Bump `versionCode` and `versionName` in `androidApp/build.gradle.kts` for each release.
 
 ## Data and licences
 
-`core.json` (hand-checked list) and `hgnc.json` (HGNC symbols, CC0) are in the repo. **`adam.json` (MEDLINE abbreviations, from ADAM, GPL) is not committed**, the same rule as the main Acronome project. After cloning, build it there (`python3 scripts/fetch_data.py`) and run `scripts/sync-data.sh`. Without it the app still works but has about 28,000 entries. **An APK built with `adam.json` contains that GPL data**, so the GPL's terms apply if you distribute it (see `THIRD_PARTY_NOTICES.md` in the main project).
+`core.json` (hand-checked list, MIT) and `hgnc.json` (HGNC symbols, CC0) are in the repo. **`adam.json` (MEDLINE abbreviations, from ADAM, GPL) is not committed**, the same rule as the main Acronome project. Build it there (`python3 scripts/fetch_data.py`), then run `scripts/sync-data.sh` here. Without it the app works with about 28,000 entries. **An APK or installer built with `adam.json` contains that GPL data**, so the GPL's terms apply if you distribute it. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Look and feel
 
-The Android and desktop apps follow the visual language of the Mac and iPhone apps (`Theme.swift`): one teal accent, white cards on a soft grey page with a hairline edge, large bold titles, a pill search bar and segmented control, teal field chips, a source badge, the "DE" German row, the share bar, and line icons (Feather, MIT) for everything. Phones get compact grouped rows and a floating tab bar; wide windows get Mac-style result cards with inline actions, a navigation rail, a two-pane Expand view with colour-highlighted text, and a Mac-style quick panel. Shared pieces live in `Theme.kt`, `Components.kt` and `Icons.kt`.
+The apps follow the visual language of the Mac and iPhone apps (`Theme.swift`): one teal accent, white cards on a soft grey page with a hairline edge, large bold titles, a pill search bar and segmented control, teal field chips, a source badge, the "DE" German row, the share bar, and line icons ([Feather](https://feathericons.com), MIT) for everything. Phones get compact grouped rows and a floating tab bar. Wide windows get Mac-style result cards with inline actions, a navigation rail, a two-pane Expand view with colour-highlighted text, and a Mac-style quick panel. The shared pieces are `Theme.kt`, `Components.kt` and `Icons.kt`.
 
 ## Desktop / Windows app
 
@@ -87,3 +91,18 @@ The Android and desktop apps follow the visual language of the Mac and iPhone ap
 - On a Mac with Homebrew's JDK, add `-Pcompose.desktop.packaging.checkJdkVendor=false` to package locally; CI uses Temurin and doesn't need it.
 
 **Verified on a Mac only:** the windows, quick panel, keyboard handling, clipboard, tray and packaged `.app`. **Not verified on Windows:** the global hotkey, DPAPI key storage, foreground-focus handling and the `.msi`. Test those first on a real Windows machine.
+
+## Project layout
+
+| Module | What it is |
+|---|---|
+| `shared` | All logic and all screens (Compose Multiplatform), plus the JSON data. Targets: Android library and desktop JVM. |
+| `androidApp` | Thin Android app: `MainActivity` calls `App()`, with the Keystore, file storage and HTTP. |
+| `desktopApp` | Thin desktop app: windows, tray, global shortcut, DPAPI key storage. Packages to `.msi`, `.exe` and `.dmg`. |
+
+Pinned: Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, Gradle 9.x. If the first sync fails, the likeliest cause is a plugin-version mismatch; fix the versions in `gradle/libs.versions.toml`.
+
+## Not yet done
+
+- The Claude Code CLI provider (macOS only in the Swift app).
+- **The Windows build has not been run on Windows**: the global shortcut, DPAPI key storage, window focus after the shortcut, and the `.msi` installer are untested there. Test those first.
