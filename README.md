@@ -47,8 +47,8 @@ On a wide window the result cards carry their actions inline and a side rail rep
 
 Pre-built **Lite** versions are on the [Releases page](https://github.com/hadiazraq/acronome-kmp/releases/latest):
 
-- **Android** (`Acronome-android-*-lite.apk`, Android 8 or newer): open the file on your phone and allow installs from that app when Android asks.
-- **Windows** (`Acronome-windows-*-lite.msi`, **preview**): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*. It hasn't been tested on a Windows PC yet.
+- **Android** ([`Acronome-android-lite.apk`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-android-lite.apk), Android 8 or newer): open the file on your phone and allow installs from that app when Android asks.
+- **Windows** ([`Acronome-windows-lite.msi`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-windows-lite.msi), **preview**): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*. It hasn't been tested on a Windows PC yet.
 
 **Why "Lite"?** The downloads leave out the MEDLINE abbreviation layer (ADAM), which is GPL-licensed and is never redistributed in the Acronome projects. They have about 28,000 entries (hand-checked list and human genes) instead of about 62,000, and no "% of uses" bars. For the full version, build it yourself: see [Build and run](#build-and-run).
 
