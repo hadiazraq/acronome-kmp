@@ -13,7 +13,7 @@ Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Andr
 
 `./gradlew :shared:desktopTest` runs all 41 tests on the Mac.
 
-**Not yet ported:** Settings and the Claude/AI features (`ClaudeCore.swift`, API key in Android Keystore), backup import/export UI and the Windows hotkey/tray shell.
+**Not yet ported:** the Claude Code CLI provider (macOS only), the Windows hotkey / tray / quick-lookup shell, and desktop app icons.
 
 Build notes: `compileSdk` is 37 because the current Compose libraries require it (install `platforms;android-37.0`).
 
