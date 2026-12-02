@@ -77,7 +77,7 @@ private fun Home(library: Library, recent: List<String>, onPick: (String) -> Uni
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (recent.isNotEmpty()) {
             item { SectionLabel("Recent") }
-            items(recent.take(8)) { r -> TextButton(onClick = { onPick(r) }) { Text(r) } }
+            items(recent.take(8)) { r -> LinkRow(r) { onPick(r) } }
         }
         item {
             Text(
@@ -108,7 +108,7 @@ private fun AbbreviationResults(library: Library, store: UserStore, ai: AiKit, q
             val fuzzy = library.fuzzy(q, 6).filter { it !in near }
             if (near.isNotEmpty() || fuzzy.isNotEmpty()) {
                 item { SectionLabel(if (near.isEmpty()) "Did you mean" else "Starting with “$q”") }
-                items(near + fuzzy) { s -> TextButton(onClick = { onSuggest(s) }) { Text(s) } }
+                items(near + fuzzy) { s -> LinkRow(s) { onSuggest(s) } }
             }
             item { SectionLabel("Not in the database?"); AskAssistant(q, ai, store) }
         } else {
@@ -195,3 +195,11 @@ private fun EntryDetail(e: Entry, store: UserStore, ai: AiKit, onBack: () -> Uni
         }
     }
 }
+
+/** A tappable line of teal text, aligned with the surrounding content (no button padding). */
+@Composable
+private fun LinkRow(text: String, onClick: () -> Unit) =
+    Text(
+        text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+    )
