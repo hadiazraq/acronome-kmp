@@ -13,7 +13,7 @@ Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Andr
 
 `./gradlew :shared:desktopTest` runs all 41 tests on the Mac.
 
-**Not yet ported:** the Claude Code CLI provider (macOS only), the Windows hotkey / tray / quick-lookup shell, and desktop app icons.
+**Not yet ported:** the Claude Code CLI provider (macOS only). **The Windows shell is built but has not been run on Windows yet** (see below).
 
 Build notes: `compileSdk` is 37 because the current Compose libraries require it (install `platforms;android-37.0`).
 
@@ -65,3 +65,17 @@ Signed with `signing/acronome-release.jks` using `keystore.properties` (both git
 ## Data and licences
 
 `core.json` (hand-checked list) and `hgnc.json` (HGNC symbols, CC0) are in the repo. **`adam.json` (MEDLINE abbreviations, from ADAM, GPL) is not committed**, the same rule as the main Acronome project. After cloning, build it there (`python3 scripts/fetch_data.py`) and run `scripts/sync-data.sh`. Without it the app still works but has about 28,000 entries. **An APK built with `adam.json` contains that GPL data**, so the GPL's terms apply if you distribute it (see `THIRD_PARTY_NOTICES.md` in the main project).
+
+## Desktop / Windows app
+
+`desktopApp` is the same shared UI in a desktop shell. Run it on any OS with `./gradlew :desktopApp:run` (add `--args="--quick"` to open the quick panel at start, `--args="--background"` to start in the tray).
+
+- **Quick lookup panel** (port of `QuickPanel.swift`): borderless Spotlight-style window. Type to search, ↑/↓ to choose, **Enter** copies "ABBR — meaning" and closes, **Ctrl+Enter** shows it in the main window, **Ctrl+E** asks the AI assistant, **Esc** or clicking away closes it.
+- **Global shortcut** (Windows): `RegisterHotKey` through JNA on its own message-loop thread, default **Ctrl+Alt+Space**, five presets in Settings. It needs no special permission and sees no other keystrokes. On macOS/Linux use the tray icon or the menu shortcut instead.
+- **Tray icon**: click for the quick panel; menu for Open / Quit. Closing the main window hides it to the tray so the shortcut keeps working.
+- **Layout**: windows wider than 840 dp get a navigation rail instead of the bottom bar.
+- **API keys on Windows** are protected with DPAPI (only your Windows account can decrypt them). Elsewhere they are in a private file.
+- **Installer**: `./gradlew :desktopApp:packageMsi` (Windows only; needs WiX, which GitHub's `windows-latest` runner has). `.github/workflows/windows.yml` builds it and uploads the `.msi`. Per-user install, no admin rights. The CI build has **no MEDLINE data** (see below).
+- On a Mac with Homebrew's JDK, add `-Pcompose.desktop.packaging.checkJdkVendor=false` to package locally; CI uses Temurin and doesn't need it.
+
+**Verified on a Mac only:** the windows, quick panel, keyboard handling, clipboard, tray and packaged `.app`. **Not verified on Windows:** the global hotkey, DPAPI key storage, foreground-focus handling and the `.msi`. Test those first on a real Windows machine.

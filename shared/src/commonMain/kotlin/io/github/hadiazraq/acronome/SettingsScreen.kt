@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(library: Library, ai: AiKit) {
+fun SettingsScreen(library: Library, ai: AiKit, extra: (@Composable () -> Unit)? = null) {
     val s = ai.settings
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
@@ -104,6 +104,7 @@ fun SettingsScreen(library: Library, ai: AiKit) {
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        extra?.let { e -> item { e() } }
         item { SectionLabel("Library") }
         for (src in listOf(Source.Core, Source.Hgnc, Source.Adam)) {
             item {

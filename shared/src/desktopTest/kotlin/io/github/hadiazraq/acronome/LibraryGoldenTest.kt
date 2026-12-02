@@ -2,12 +2,18 @@ package io.github.hadiazraq.acronome
 
 import java.io.File
 import kotlinx.serialization.json.*
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Compares the Kotlin port against results dumped from the Swift app's Library (golden.json). */
 class LibraryGoldenTest {
+    @BeforeTest fun needsData() {
+        // adam.json is GPL data that is not committed; skip these tests on a fresh clone or in CI.
+        org.junit.Assume.assumeTrue("adam.json not present", File("src/commonMain/composeResources/files/adam.json").exists())
+    }
+
     companion object {
         private val dataDir = File("src/commonMain/composeResources/files")
         val library: Library by lazy {

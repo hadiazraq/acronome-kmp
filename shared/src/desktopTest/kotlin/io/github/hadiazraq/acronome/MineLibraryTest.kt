@@ -1,11 +1,17 @@
 package io.github.hadiazraq.acronome
 
 import java.io.File
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MineLibraryTest {
+    @BeforeTest fun needsData() {
+        // adam.json is GPL data that is not committed; skip these tests on a fresh clone or in CI.
+        org.junit.Assume.assumeTrue("adam.json not present", File("src/commonMain/composeResources/files/adam.json").exists())
+    }
+
     private val dir = File("src/commonMain/composeResources/files")
     private fun lib() = Library.build(File(dir, "core.json").readText(), File(dir, "adam.json").readText(), File(dir, "hgnc.json").readText())
 

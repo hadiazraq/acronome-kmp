@@ -2,13 +2,19 @@ package io.github.hadiazraq.acronome
 
 import java.io.File
 import kotlinx.serialization.json.*
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** Compares Expander.kt with results dumped from the Swift Expander (expand_golden.json). */
 class ExpanderGoldenTest {
+    @BeforeTest fun needsData() {
+        // adam.json is GPL data that is not committed; skip these tests on a fresh clone or in CI.
+        org.junit.Assume.assumeTrue("adam.json not present", File("src/commonMain/composeResources/files/adam.json").exists())
+    }
+
     private val dir = File("src/commonMain/composeResources/files")
-    private val library = Library.build(File(dir, "core.json").readText(), File(dir, "adam.json").readText(), File(dir, "hgnc.json").readText())
+    private val library by lazy { Library.build(File(dir, "core.json").readText(), File(dir, "adam.json").readText(), File(dir, "hgnc.json").readText()) }
     private val golden = Json.parseToJsonElement(javaClass.getResource("/expand_golden.json")!!.readText()).jsonArray.map { it.jsonObject }
 
     private fun JsonElement.strings() = jsonArray.map { it.jsonPrimitive.content }

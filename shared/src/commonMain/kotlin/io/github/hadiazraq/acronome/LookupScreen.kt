@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,12 +22,24 @@ private enum class Scope(val label: String, val hint: String) {
 }
 
 @Composable
-fun LookupScreen(library: Library, store: UserStore, ai: AiKit) {
+fun LookupScreen(
+    library: Library, store: UserStore, ai: AiKit,
+    autoFocus: Boolean = false, request: LookupRequest? = null, onRequestHandled: () -> Unit = {},
+) {
     var query by remember { mutableStateOf("") }
     var scope by remember { mutableStateOf(Scope.Abbreviation) }
     var fields by remember { mutableStateOf(setOf<String>()) }
     var selected by remember { mutableStateOf<Entry?>(null) }
     val trimmed = query.trim()
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(request) {
+        request?.let {
+            query = it.query
+            scope = if (it.term) Scope.Term else Scope.Abbreviation
+            selected = it.entry
+            onRequestHandled()
+        }
+    }
 
     PlatformBackHandler(enabled = selected != null) { selected = null }
     selected?.let { EntryDetail(it, store, ai, onBack = { selected = null }); return }
@@ -36,10 +50,11 @@ fun LookupScreen(library: Library, store: UserStore, ai: AiKit) {
             Text("Acronome", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             FieldFilter(fields) { fields = it }
         }
+        LaunchedEffect(Unit) { if (autoFocus) runCatching { focusRequester.requestFocus() } }
         OutlinedTextField(
             value = query, onValueChange = { query = it },
             label = { Text(scope.hint) }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).focusRequester(focusRequester),
             trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("Clear") } },
         )
         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
