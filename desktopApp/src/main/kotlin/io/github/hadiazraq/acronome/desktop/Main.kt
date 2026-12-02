@@ -21,6 +21,11 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import io.github.hadiazraq.acronome.AcronomeTheme
+import io.github.hadiazraq.acronome.CardSurface
+import io.github.hadiazraq.acronome.ChipRow
+import io.github.hadiazraq.acronome.PillButton
+import io.github.hadiazraq.acronome.PillStyle
+import io.github.hadiazraq.acronome.SectionTitle
 import io.github.hadiazraq.acronome.App
 import io.github.hadiazraq.acronome.DesktopOptions
 import io.github.hadiazraq.acronome.FileSecretStore
@@ -173,23 +178,31 @@ fun main(args: Array<String>) = application {
 @Composable
 private fun ShortcutSettings(prefs: DesktopPrefs, active: Boolean?, trayOk: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Quick lookup shortcut", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in HotkeyPreset.all.take(3)) FilterChip(selected = prefs.preset.id == p.id, onClick = { prefs.usePreset(p) }, label = { Text(p.label) })
+        SectionTitle("Quick lookup shortcut")
+        CardSurface {
+            ChipRow {
+                for (p in HotkeyPreset.all) {
+                    PillButton(
+                        p.label, { prefs.usePreset(p) }, height = 36.dp,
+                        style = if (prefs.preset.id == p.id) PillStyle.Filled else PillStyle.Tonal,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            val note = when {
+                !isWindows -> "System-wide shortcuts are available on Windows. Here, use the tray icon or Ctrl+Alt+Space while Acronome is focused."
+                active == true -> "Active: press ${prefs.preset.label} anywhere to open the quick lookup panel."
+                active == false -> "Windows wouldn’t register ${prefs.preset.label}: another app may already use it. Choose a different shortcut."
+                else -> "Registering the shortcut…"
+            }
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (trayOk) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Closing the window keeps Acronome running in the tray so the shortcut keeps working. Quit from the tray icon.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in HotkeyPreset.all.drop(3)) FilterChip(selected = prefs.preset.id == p.id, onClick = { prefs.usePreset(p) }, label = { Text(p.label) })
-        }
-        val note = when {
-            !isWindows -> "System-wide shortcuts are available on Windows. Here, use the tray icon or Ctrl+Alt+Space while Acronome is focused."
-            active == true -> "Active: press ${prefs.preset.label} anywhere to open the quick lookup panel."
-            active == false -> "Windows wouldn’t register ${prefs.preset.label}: another app may already use it. Choose a different shortcut."
-            else -> "Registering the shortcut…"
-        }
-        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (trayOk) Text(
-            "Closing the window keeps Acronome running in the tray so the shortcut keeps working. Quit from the tray icon.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

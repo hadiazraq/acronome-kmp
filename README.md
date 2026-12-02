@@ -1,5 +1,9 @@
 # Acronome-KMP
 
+<p>
+  <img src="docs/android-lookup.png" width="240" alt="Lookup"> <img src="docs/android-detail.png" width="240" alt="Result card"> <img src="docs/android-dark.png" width="240" alt="Dark mode">
+</p>
+
 Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Android app and a desktop app (the Windows version).
 
 **Status:** the Android app and the shared logic work and are tested.
@@ -65,6 +69,10 @@ Signed with `signing/acronome-release.jks` using `keystore.properties` (both git
 ## Data and licences
 
 `core.json` (hand-checked list) and `hgnc.json` (HGNC symbols, CC0) are in the repo. **`adam.json` (MEDLINE abbreviations, from ADAM, GPL) is not committed**, the same rule as the main Acronome project. After cloning, build it there (`python3 scripts/fetch_data.py`) and run `scripts/sync-data.sh`. Without it the app still works but has about 28,000 entries. **An APK built with `adam.json` contains that GPL data**, so the GPL's terms apply if you distribute it (see `THIRD_PARTY_NOTICES.md` in the main project).
+
+## Look and feel
+
+The Android and desktop apps follow the visual language of the Mac and iPhone apps (`Theme.swift`): one teal accent, white cards on a soft grey page with a hairline edge, large bold titles, a pill search bar and segmented control, teal field chips, a source badge, the "DE" German row, the share bar, and line icons (Feather, MIT) for everything. Phones get compact grouped rows and a floating tab bar; wide windows get Mac-style result cards with inline actions, a navigation rail, a two-pane Expand view with colour-highlighted text, and a Mac-style quick panel. Shared pieces live in `Theme.kt`, `Components.kt` and `Icons.kt`.
 
 ## Desktop / Windows app
 
