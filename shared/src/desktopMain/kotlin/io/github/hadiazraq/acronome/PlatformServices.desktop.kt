@@ -1,0 +1,59 @@
+package io.github.hadiazraq.acronome
+
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+
+class FileStorageProvider(private val dir: File) : StorageProvider {
+    override fun file(name: String): StateStorage = FileStateStorage(File(dir, name))
+}
+
+class UrlConnectionHttpClient : HttpClient {
+    override suspend fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Int): HttpResponse =
+        withContext(Dispatchers.IO) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.requestMethod = "POST"
+                c.connectTimeout = timeoutMs
+                c.readTimeout = timeoutMs
+                c.doOutput = true
+                for ((k, v) in headers) c.setRequestProperty(k, v)
+                c.outputStream.use { it.write(body.encodeToByteArray()) }
+                val status = c.responseCode
+                val stream = if (status in 200..299) c.inputStream else c.errorStream
+                HttpResponse(status, stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "")
+            } finally {
+                c.disconnect()
+            }
+        }
+}
+
+/**
+ * Desktop keys live in a file in the user's own app folder (owner-only permissions where the OS supports them).
+ * TODO: use the Windows Credential Manager / macOS Keychain instead.
+ */
+class FileSecretStore(private val file: File) : SecretStore {
+    override val storageDescription = "a private file in your user folder (${file.parentFile?.path ?: "app data"})"
+
+    private fun load(): Map<String, String> =
+        runCatching { Json.decodeFromString<Map<String, String>>(file.readText()) }.getOrDefault(emptyMap())
+
+    private fun store(m: Map<String, String>): Boolean = runCatching {
+        file.parentFile?.mkdirs()
+        if (!file.exists()) {
+            file.createNewFile()
+            runCatching { Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rw-------")) }
+        }
+        file.writeText(Json.encodeToString(m))
+        true
+    }.getOrDefault(false)
+
+    override fun read(p: Provider) = load()[p.key]
+    override fun save(p: Provider, key: String) = store(load() + (p.key to key))
+    override fun delete(p: Provider) { store(load() - p.key) }
+}

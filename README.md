@@ -1,0 +1,66 @@
+# Acronome-KMP
+
+Kotlin Multiplatform port of [Acronome](../Acronome): one shared module, an Android app and a desktop app (the Windows version).
+
+**Status:** the Android app and the shared logic work and are tested.
+
+- **Lookup** (verified against the Swift app by 6 golden tests): abbreviation and term search, field filter, suggestions, detail page with PubMed/MeSH/HGNC/NCBI links.
+- **My Entries** and **Cards** (Leitner flashcards): ported from `UserStore.swift` (9 unit tests). State is saved as `state.json` in the **same format as the Swift apps and the web backup**, so backups are interchangeable (`UserStore.exportData/importData`, no UI for them yet).
+- **Expand** (`Expander.swift`): finds abbreviations in pasted text, detects "long form (SF)" definitions (Schwartz & Hearst), handles plurals and hyphenated forms, picks the likeliest meaning from the surrounding text, and copies a glossary or an APA first-use version. Verified token-for-token against the Swift app on 7 sample texts (`ExpanderGoldenTest`). Copy and Paste work through `PlatformClipboard`.
+- **Settings + AI assistant** (`ClaudeCore.swift`): Explain (a saved, regeneratable note per meaning) and Ask (proposes meanings for abbreviations not in the database, with "Save to My Entries") using **Claude (Anthropic API)** or **Gemini (Google AI Studio)**. Same prompts and error handling as the Swift app (Gemini "thinking token" headroom, blocked/empty/MAX_TOKENS messages, custom model ID). 19 unit tests run against a fake HTTP server and check the exact requests sent to each provider. API keys are encrypted with the Android Keystore (desktop: a private file in the user folder, TODO: Credential Manager / Keychain). Verified on the emulator against the real Google endpoint with a fake key.
+- Tabs, system Back handling, state kept across rotation. Checked on the Android emulator, including a full app restart.
+
+`./gradlew :shared:desktopTest` runs all 38 tests on the Mac.
+
+**Not yet ported:** Settings and the Claude/AI features (`ClaudeCore.swift`, API key in Android Keystore), backup import/export UI and the Windows hotkey/tray shell.
+
+Build notes: `compileSdk` is 37 because the current Compose libraries require it (install `platforms;android-37.0`).
+
+## Layout
+
+| Module | What it is |
+|---|---|
+| `shared` | Compose UI + (soon) lookup logic. Targets: Android library and desktop JVM. Holds the 5 MB JSON data in `src/commonMain/composeResources/files/` (copied from `Acronome/Resources/data`). |
+| `androidApp` | Thin Android app, `MainActivity` calls `App()`. |
+| `desktopApp` | Thin Compose Desktop app. Packages to `.msi`/`.exe`/`.dmg`. |
+
+Pinned: Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, Gradle 9.x, JDK 17+.
+
+## First commands (JAVA_HOME = Homebrew openjdk@17)
+
+```bash
+export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
+./gradlew :shared:desktopTest          # tests on the Mac, no emulator
+./gradlew :desktopApp:run              # desktop UI as a Mac window
+./gradlew :androidApp:installDebug     # needs the Pixel_Acronome emulator running or a USB phone
+```
+
+If the first sync fails, the likeliest cause is a plugin-version mismatch (AGP 9 uses the new `com.android.kotlin.multiplatform.library` plugin). Fix versions in `gradle/libs.versions.toml`.
+
+## Roadmap
+
+1. ~~**Port the logic**~~ (done, see status) from `Acronome/Sources/Acronome/Library.swift` (~420 lines) into `shared/commonMain`:
+   - `norm`, `lfnorm`, `senseKey` (Greek letters, alpha/beta words, ASCII-alnum only). There is no `Normalizer` in common Kotlin: use `expect/actual` (`java.text.Normalizer` NFKD, strip `\p{Mn}`) with an actual in both `androidMain` and `desktopMain`.
+   - Build indexes from `core.json`, `adam.json`, `hgnc.json` (arrays of mixed-type rows: parse with `kotlinx.serialization` `JsonArray`). Merge MEDLINE rows into core entries by `senseKey`.
+   - `search`, `prefixMatches`, `fuzzy` (one-edit), `reverse` (English/German), `share`.
+   - Load via `Res.readBytes("files/core.json")`.
+2. **Golden tests:** compile `Library.swift` + `UserStore.swift` with a tiny Swift `main`, dump results for ~50 queries (search top 10, prefix, fuzzy, reverse totals) to `shared/src/desktopTest/resources/golden.json`, and assert the Kotlin output matches. Known risk: `localizedCaseInsensitiveCompare` tie-breaks.
+3. **UI:** lookup screen first (mirrors `iOS/Sources/LookupViews.swift`), then the other views, `UserStore` (my entries) and the Claude client (`ClaudeCore.swift`, API key in Android Keystore).
+4. **Windows desktop shell:** global hotkey + tray + quick-lookup window (spike this first; JNativeHook or JNA). Test in a Windows 11 ARM VM or GitHub Actions `windows-latest`.
+
+## Environment on this Mac
+
+Android SDK at `~/Library/Android/sdk` (API 35, emulator, arm64 image), AVD `Pixel_Acronome`, Android Studio in `/Applications`.
+
+## Release APK
+
+```bash
+export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
+./gradlew :androidApp:assembleRelease   # -> androidApp/build/outputs/apk/release/androidApp-release.apk
+```
+
+Signed with `signing/acronome-release.jks` using `keystore.properties` (both git-ignored; **back them up**: an app can only be updated by an APK signed with the same key). Not minified. Bump `versionCode`/`versionName` in `androidApp/build.gradle.kts` for each release.
+
+## Data and licences
+
+`core.json` (hand-checked list) and `hgnc.json` (HGNC symbols, CC0) are in the repo. **`adam.json` (MEDLINE abbreviations, from ADAM, GPL) is not committed**, the same rule as the main Acronome project. After cloning, build it there (`python3 scripts/fetch_data.py`) and run `scripts/sync-data.sh`. Without it the app still works but has about 28,000 entries. **An APK built with `adam.json` contains that GPL data**, so the GPL's terms apply if you distribute it (see `THIRD_PARTY_NOTICES.md` in the main project).

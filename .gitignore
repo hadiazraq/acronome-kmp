@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+.kotlin/
+dist/
+keystore.properties
+signing/
+*.jks
+
+# GPL data (ADAM / MEDLINE): built locally, never commit. Same rule as the Acronome repo.
+shared/src/commonMain/composeResources/files/adam.json
