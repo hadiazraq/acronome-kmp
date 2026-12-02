@@ -87,7 +87,7 @@ The apps follow the visual language of the Mac and iPhone apps (`Theme.swift`): 
 - **Tray icon**: click for the quick panel; menu for Open / Quit. Closing the main window hides it to the tray so the shortcut keeps working.
 - **Layout**: windows wider than 840 dp get a navigation rail instead of the bottom bar.
 - **API keys on Windows** are protected with DPAPI (only your Windows account can decrypt them). Elsewhere they are in a private file.
-- **Installer**: `./gradlew :desktopApp:packageMsi` (Windows only; needs WiX, which GitHub's `windows-latest` runner has). `.github/workflows/windows.yml` builds it and uploads the `.msi`. Per-user install, no admin rights. The CI build has **no MEDLINE data** (see below).
+- **Installer**: `./gradlew :desktopApp:packageMsi` (Windows only; needs WiX, which GitHub's `windows-latest` runner has). `ci/windows.yml` is a GitHub Actions workflow that builds it on a Windows runner and uploads the `.msi`; copy it to `.github/workflows/` to turn it on. Per-user install, no admin rights. The CI build has **no MEDLINE data** (see below).
 - On a Mac with Homebrew's JDK, add `-Pcompose.desktop.packaging.checkJdkVendor=false` to package locally; CI uses Temurin and doesn't need it.
 
 **Verified on a Mac only:** the windows, quick panel, keyboard handling, clipboard, tray and packaged `.app`. **Not verified on Windows:** the global hotkey, DPAPI key storage, foreground-focus handling and the `.msi`. Test those first on a real Windows machine.

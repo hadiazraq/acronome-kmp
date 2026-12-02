@@ -1,0 +1,38 @@
+name: Windows build
+
+# Builds the Windows installer (.msi) on a Windows runner and runs the tests that don't need the
+# GPL MEDLINE data. The installer built here has no MEDLINE layer (adam.json is not in the repo).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The shared module also has an Android target, so Gradle needs the Android SDK platform.
+      - uses: android-actions/setup-android@v3
+      - name: Install the Android platform used by the build
+        shell: bash
+        run: sdkmanager "platforms;android-37.0" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and package
+        shell: bash
+        run: ./gradlew :shared:desktopTest :desktopApp:packageMsi --no-daemon --console=plain
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Acronome-windows-msi
+          path: desktopApp/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
