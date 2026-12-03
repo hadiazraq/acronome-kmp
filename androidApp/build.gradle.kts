@@ -32,8 +32,8 @@ android {
         applicationId = "io.github.hadiazraq.acronome"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = (rootProject.property("appVersionCode") as String).toInt()
+        versionName = rootProject.property("appVersion") as String
     }
 }
 

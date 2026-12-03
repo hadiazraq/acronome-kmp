@@ -50,6 +50,8 @@ Pre-built versions are on the [Releases page](https://github.com/hadiazraq/acron
 - **Android** ([`Acronome-android.apk`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-android.apk), Android 8 or newer): open the file on your phone and allow installs from that app when Android asks.
 - **Windows** ([`Acronome-windows.msi`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-windows.msi), ): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*.
 
+**Updates.** Both apps check this repository's latest GitHub release when they open (switch it off in **Settings → Updates**) and offer a newer version. On Android, *Install* downloads the APK, checks its SHA-256 against the one GitHub computed for the release, and opens Android's installer (Android only accepts it if it is signed with the same key). On Windows it does the same with the `.msi`, opens Windows Installer and closes the app so it can be replaced. Nothing is installed without your confirmation or if the checksum doesn't match.
+
 **About the MEDLINE layer.** The downloads start with about 28,000 entries (hand-checked list and human genes). The MEDLINE abbreviation layer (ADAM, about 62,000 entries in total with usage-share bars) is GPL-licensed, so it is not bundled: open **Settings → MEDLINE layer → Download** and the app fetches it from its public source, checks a pinned SHA-256 and builds it on your device (3.6 MB). You can remove it again at any time. You can also build it yourself: see [Build and run](#build-and-run).
 
 ## Features
@@ -77,7 +79,7 @@ Requirements: JDK 17 or newer, and for Android the Android SDK with platform `an
 
 Before the first build, copy the data in (see [Data and licences](#data-and-licences)): `scripts/sync-data.sh`.
 
-**Release APK.** `assembleRelease` signs with `signing/acronome-release.jks` using `keystore.properties`. Create your own with `keytool` (both paths are git-ignored) and **back them up**: an Android app can only be updated by an APK signed with the same key. Without them the release build is unsigned. Bump `versionCode` and `versionName` in `androidApp/build.gradle.kts` for each release.
+**Release APK.** `assembleRelease` signs with `signing/acronome-release.jks` using `keystore.properties`. Create your own with `keytool` (both paths are git-ignored) and **back them up**: an Android app can only be updated by an APK signed with the same key. Without them the release build is unsigned. Bump `appVersion` and `appVersionCode` in `gradle.properties` for each release: they set the Android `versionName`/`versionCode`, the Windows installer version and the version the running app compares against GitHub. Tag the release `vX.Y.Z` and attach `Acronome-android.apk` and `Acronome-windows.msi` (the updater looks for those exact names).
 
 ## Data and licences
 

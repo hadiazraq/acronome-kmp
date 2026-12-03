@@ -62,7 +62,7 @@ class MemoryStorageProvider : StorageProvider {
     override fun file(name: String): StateStorage = files.getOrPut(name) { MemoryStorage() }
 }
 
-class PlatformServices(val storage: StorageProvider, val secrets: SecretStore, val http: HttpClient)
+class PlatformServices(val storage: StorageProvider, val secrets: SecretStore, val http: HttpClient, val updater: UpdatePlatform = UpdatePlatform.None)
 
 // ---------------------------------------------------------------------------------------------
 // Settings

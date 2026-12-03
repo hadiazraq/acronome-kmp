@@ -73,7 +73,9 @@ private fun MainTabs(library: Library, state: AppState, desktop: DesktopOptions)
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+    UpdateBanner(state)
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         if (maxWidth >= 840.dp) {
             // Wide windows (desktop, tablets): navigation rail on the left.
             Row(Modifier.fillMaxSize()) {
@@ -86,6 +88,7 @@ private fun MainTabs(library: Library, state: AppState, desktop: DesktopOptions)
                 FloatingTabBar(tab) { tab = it }
             }
         }
+    }
     }
 }
 
@@ -130,5 +133,28 @@ private fun Rail(selected: Tab, onSelect: (Tab) -> Unit) {
                 ),
             )
         }
+    }
+}
+
+/** A thin bar that offers a newer version found by the automatic check; the details are in Settings → Updates. */
+@Composable
+private fun UpdateBanner(state: AppState) {
+    var hidden by remember { mutableStateOf<String?>(null) }
+    val st = state.updateStatus
+    val info = when (st) { is UpdateStatus.Available -> st.info; is UpdateStatus.Downloading -> st.info; else -> null } ?: return
+    if (hidden == info.version) return
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(cs.secondaryContainer).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            if (st is UpdateStatus.Downloading) "Downloading version ${info.version}…" else "Version ${info.version} is available.",
+            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer,
+        )
+        if (st is UpdateStatus.Available) {
+            PillButton("Install", { state.installUpdate() }, style = PillStyle.Filled)
+            LinkText("Later") { hidden = info.version }
+        } else CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
     }
 }

@@ -102,3 +102,38 @@ class KeystoreSecretStore(context: Context) : SecretStore {
 
     private companion object { const val ALIAS = "acronome_api_keys" }
 }
+
+/**
+ * Updates on Android: the verified APK is handed to the system package installer, which asks the user to confirm.
+ * Android only accepts it if it is signed with the same key as the installed app.
+ */
+class AndroidUpdatePlatform(private val context: Context) : UpdatePlatform {
+    override val currentVersion: String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    }.getOrNull() ?: "0"
+    override val assetName: String? = "Acronome-android.apk"
+    override val installHint = "Android will ask you to confirm. The first time, it may ask you to allow Acronome to install apps."
+
+    override suspend fun install(file: ByteArray, fileName: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val dir = File(context.cacheDir, "updates").apply { deleteRecursively(); mkdirs() }
+            val apk = File(dir, fileName).also { it.writeBytes(file) }
+            if (!context.packageManager.canRequestPackageInstalls()) {
+                context.startActivity(
+                    android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${context.packageName}"))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                return@withContext "Allow Acronome to install apps in the screen that just opened, then come back and tap Install again."
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".updates", apk)
+            context.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            null
+        } catch (t: Throwable) {
+            "Could not start the installer (${t.message ?: t::class.simpleName}). Download the APK from the release page instead."
+        }
+    }
+}

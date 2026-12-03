@@ -82,3 +82,27 @@ class FileSecretStore(private val file: File) : SecretStore {
     override fun save(p: Provider, key: String) = store(load() + (p.key to key))
     override fun delete(p: Provider) { store(load() - p.key) }
 }
+
+/**
+ * Updates on the desktop app. On Windows the verified .msi is opened with Windows Installer (a per-user upgrade,
+ * no administrator rights) and the app quits so its files are not in use. Other systems have no installer file.
+ */
+class DesktopUpdatePlatform(private val quit: () -> Unit) : UpdatePlatform {
+    private val windows = "win" in System.getProperty("os.name").lowercase()
+    override val currentVersion: String = System.getProperty("acronome.version") ?: "0"
+    override val assetName: String? = if (windows) "Acronome-windows.msi" else null
+    override val installHint = "Windows Installer opens and Acronome closes so it can be replaced. Start it again afterwards."
+
+    override suspend fun install(file: ByteArray, fileName: String): String? = withContext(Dispatchers.IO) {
+        try {
+            val dir = Files.createTempDirectory("acronome-update").toFile()
+            val msi = File(dir, fileName).also { it.writeBytes(file) }
+            ProcessBuilder("msiexec", "/i", msi.absolutePath).start()
+            kotlinx.coroutines.delay(1500)
+            quit()
+            null
+        } catch (t: Throwable) {
+            "Could not start the installer (${t.message ?: t::class.simpleName}). Download the .msi from the release page instead."
+        }
+    }
+}

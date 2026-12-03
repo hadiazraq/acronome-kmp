@@ -123,11 +123,15 @@ fun SettingsScreen(library: Library, state: AppState, extra: (@Composable () -> 
             }
         }
         if (!state.medlineBundled) item { MedlineCard(state) }
+        if (state.services.updater.assetName != null) {
+            item { SectionTitle("Updates") }
+            item { UpdateCard(state) }
+        }
         item { SectionTitle("About") }
         item {
             CardSurface {
                 Text(
-                    "Acronome — created by Hadi Azraq. Open source under the MIT licence. MEDLINE abbreviations come from ADAM (GPL) and " +
+                    "Acronome ${state.services.updater.currentVersion} — created by Hadi Azraq. Open source under the MIT licence. MEDLINE abbreviations come from ADAM (GPL) and " +
                         "gene symbols from HGNC (CC0); both are built locally and not redistributed.",
                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                 )
@@ -191,5 +195,54 @@ private fun MedlineCard(state: AppState) {
             confirmButton = { TextButton({ confirm = false; state.installMedline() }) { Text("Download") } },
             dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun UpdateCard(state: AppState) {
+    val cs = MaterialTheme.colorScheme
+    val uri = LocalUriHandler.current
+    val platform = state.services.updater
+    val st = state.updateStatus
+    CardSurface(padding = 0.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Version ${platform.currentVersion}", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when (st) {
+                            is UpdateStatus.Idle -> "Updates come from GitHub releases."
+                            is UpdateStatus.Checking -> "Checking GitHub…"
+                            is UpdateStatus.UpToDate -> "You have the latest version."
+                            is UpdateStatus.Available -> "Version ${st.info.version} is available."
+                            is UpdateStatus.Downloading -> "Downloading version ${st.info.version}…"
+                            is UpdateStatus.Handoff -> st.message
+                            is UpdateStatus.Failed -> st.message
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (st is UpdateStatus.Failed) cs.error else cs.onSurfaceVariant,
+                    )
+                }
+                when (st) {
+                    is UpdateStatus.Available -> PillButton("Install", { state.installUpdate() }, style = PillStyle.Filled)
+                    is UpdateStatus.Checking, is UpdateStatus.Downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else -> PillButton("Check now", { state.checkForUpdates(manual = true) })
+                }
+            }
+            if (st is UpdateStatus.Downloading) {
+                val f = st.fraction
+                if (f != null) LinearProgressIndicator(progress = { f }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            if (st is UpdateStatus.Available) {
+                if (st.info.notes.isNotBlank()) Text(st.info.notes.take(600), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                if (platform.installHint.isNotBlank()) Text(platform.installHint, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                LinkText("Release notes on GitHub") { uri.openUri(st.info.pageUrl) }
+            }
+            if (st is UpdateStatus.Failed || st is UpdateStatus.Handoff) LinkText("Dismiss") { state.dismissUpdateMessage() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Check automatically when the app opens", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = state.updateSettings.auto, onCheckedChange = { state.updateSettings.useAuto(it) })
+            }
+        }
     }
 }

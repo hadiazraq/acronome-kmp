@@ -40,6 +40,42 @@ class AppState(val services: PlatformServices) {
         AiKit(settings, notes, services.secrets, AiService(settings, services.secrets, services.http, notes))
     }
 
+    val updateSettings = UpdateSettings(services.storage.file("updates.json"))
+    var updateStatus by mutableStateOf<UpdateStatus>(UpdateStatus.Idle); private set
+    private var updateJob: kotlinx.coroutines.Job? = null
+
+    /** Looks for a newer release on GitHub. [manual] checks report "up to date" and errors; the automatic check on launch stays quiet. */
+    fun checkForUpdates(manual: Boolean) {
+        val platform = services.updater
+        val asset = platform.assetName ?: return
+        if (updateStatus is UpdateStatus.Checking || updateStatus is UpdateStatus.Downloading) return
+        if (!manual && !updateSettings.auto) return
+        updateStatus = UpdateStatus.Checking
+        updateJob = appScope.launch {
+            updateStatus = try {
+                Updates.check(services.http, platform.currentVersion, asset)?.let { UpdateStatus.Available(it) }
+                    ?: if (manual) UpdateStatus.UpToDate else UpdateStatus.Idle
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
+            catch (t: Throwable) { if (manual) UpdateStatus.Failed(t.message ?: "The update check failed.") else UpdateStatus.Idle }
+        }
+    }
+
+    /** Downloads the update, verifies its checksum and hands it to the system installer. */
+    fun installUpdate() {
+        val info = (updateStatus as? UpdateStatus.Available)?.info ?: return
+        updateStatus = UpdateStatus.Downloading(info, 0f)
+        updateJob = appScope.launch {
+            updateStatus = try {
+                val bytes = Updates.download(services.http, info) { updateStatus = UpdateStatus.Downloading(info, it) }
+                val problem = services.updater.install(bytes, info.assetName)
+                if (problem == null) UpdateStatus.Handoff("The installer for ${info.version} was opened.") else UpdateStatus.Failed(problem)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
+            catch (t: Throwable) { UpdateStatus.Failed(t.message ?: "The update failed.") }
+        }
+    }
+
+    fun dismissUpdateMessage() { if (updateStatus is UpdateStatus.Failed || updateStatus is UpdateStatus.UpToDate || updateStatus is UpdateStatus.Handoff) updateStatus = UpdateStatus.Idle }
+
     var library by mutableStateOf<Library?>(null); private set
     var loadError by mutableStateOf<String?>(null); private set
     var lookupRequest by mutableStateOf<LookupRequest?>(null)
@@ -115,7 +151,7 @@ class AppState(val services: PlatformServices) {
 @Composable
 fun rememberAppState(services: PlatformServices): AppState {
     val state = remember(services) { AppState(services) }
-    LaunchedEffect(state) { state.load() }
+    LaunchedEffect(state) { state.load(); state.checkForUpdates(manual = false) }
     // Keep the library's "mine" layer in step with the store, whichever window is open.
     LaunchedEffect(state.library, state.store.mine) { state.library?.setMine(state.store.mine) }
     return state

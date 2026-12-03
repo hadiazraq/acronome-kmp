@@ -28,6 +28,7 @@ import io.github.hadiazraq.acronome.PillStyle
 import io.github.hadiazraq.acronome.SectionTitle
 import io.github.hadiazraq.acronome.App
 import io.github.hadiazraq.acronome.DesktopOptions
+import io.github.hadiazraq.acronome.DesktopUpdatePlatform
 import io.github.hadiazraq.acronome.FileSecretStore
 import io.github.hadiazraq.acronome.FileStateStorage
 import io.github.hadiazraq.acronome.FileStorageProvider
@@ -60,7 +61,7 @@ fun main(args: Array<String>) = application {
     val dir = FileStateStorage.defaultFile().parentFile
     val secrets: SecretStore =
         if (isWindows) WindowsDpapiSecretStore(File(dir, "secrets-dpapi.json")) else FileSecretStore(File(dir, "secrets.json"))
-    val services = remember { PlatformServices(FileStorageProvider(dir), secrets, UrlConnectionHttpClient()) }
+    val services = remember { PlatformServices(FileStorageProvider(dir), secrets, UrlConnectionHttpClient(), DesktopUpdatePlatform(::exitApplication)) }
     val state = rememberAppState(services)
     val prefs = remember { DesktopPrefs(FileStateStorage(File(dir, "desktop.json"))) }
     val hotkey = remember { createHotkey() }

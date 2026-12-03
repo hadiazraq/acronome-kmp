@@ -23,7 +23,9 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Dmg)
             packageName = "Acronome"
-            packageVersion = "1.0.0"
+            packageVersion = rootProject.property("appVersion") as String
+            // the running app reads its own version from this property (see DesktopUpdatePlatform)
+            jvmArgs("-Dacronome.version=${rootProject.property("appVersion")}")
             description = "Biomedical abbreviation lookup"
             vendor = "Hadi Azraq"
             modules("java.instrument", "jdk.unsupported")   // from suggestRuntimeModules; keeps the installer small
