@@ -109,7 +109,8 @@ sealed interface UpdateStatus {
     data object Idle : UpdateStatus
     data object Checking : UpdateStatus
     data object UpToDate : UpdateStatus
-    data class Available(val info: UpdateInfo) : UpdateStatus
+    /** [note] carries the reason an earlier install attempt did not finish, so Install stays available to try again. */
+    data class Available(val info: UpdateInfo, val note: String? = null) : UpdateStatus
     data class Downloading(val info: UpdateInfo, val fraction: Float?) : UpdateStatus
     /** The installer was started; [message] says what to expect. */
     data class Handoff(val message: String) : UpdateStatus

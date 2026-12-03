@@ -214,13 +214,13 @@ private fun UpdateCard(state: AppState) {
                             is UpdateStatus.Idle -> "Updates come from GitHub releases."
                             is UpdateStatus.Checking -> "Checking GitHub…"
                             is UpdateStatus.UpToDate -> "You have the latest version."
-                            is UpdateStatus.Available -> "Version ${st.info.version} is available."
+                            is UpdateStatus.Available -> st.note ?: "Version ${st.info.version} is available."
                             is UpdateStatus.Downloading -> "Downloading version ${st.info.version}…"
                             is UpdateStatus.Handoff -> st.message
                             is UpdateStatus.Failed -> st.message
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (st is UpdateStatus.Failed) cs.error else cs.onSurfaceVariant,
+                        color = if (st is UpdateStatus.Failed || (st is UpdateStatus.Available && st.note != null)) cs.error else cs.onSurfaceVariant,
                     )
                 }
                 when (st) {

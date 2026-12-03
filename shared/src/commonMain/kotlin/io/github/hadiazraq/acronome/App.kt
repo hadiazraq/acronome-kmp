@@ -149,7 +149,7 @@ private fun UpdateBanner(state: AppState) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (st is UpdateStatus.Downloading) "Downloading version ${info.version}…" else "Version ${info.version} is available.",
+            if (st is UpdateStatus.Downloading) "Downloading version ${info.version}…" else (st as UpdateStatus.Available).note ?: "Version ${info.version} is available.",
             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer,
         )
         if (st is UpdateStatus.Available) {

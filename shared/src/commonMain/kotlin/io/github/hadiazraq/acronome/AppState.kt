@@ -68,9 +68,9 @@ class AppState(val services: PlatformServices) {
             updateStatus = try {
                 val bytes = Updates.download(services.http, info) { updateStatus = UpdateStatus.Downloading(info, it) }
                 val problem = services.updater.install(bytes, info.assetName)
-                if (problem == null) UpdateStatus.Handoff("The installer for ${info.version} was opened.") else UpdateStatus.Failed(problem)
+                if (problem == null) UpdateStatus.Handoff("The installer for ${info.version} was opened.") else UpdateStatus.Available(info, problem)
             } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e }
-            catch (t: Throwable) { UpdateStatus.Failed(t.message ?: "The update failed.") }
+            catch (t: Throwable) { UpdateStatus.Available(info, t.message ?: "The update failed.") }
         }
     }
 
