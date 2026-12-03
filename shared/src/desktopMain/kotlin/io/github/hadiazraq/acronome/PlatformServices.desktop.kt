@@ -31,6 +31,31 @@ class UrlConnectionHttpClient : HttpClient {
                 c.disconnect()
             }
         }
+
+    override suspend fun getBytes(url: String, timeoutMs: Int, onProgress: (Long, Long) -> Unit): ByteArray =
+        withContext(Dispatchers.IO) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = timeoutMs
+                c.readTimeout = timeoutMs
+                val status = c.responseCode
+                if (status !in 200..299) throw java.io.IOException("The server answered HTTP $status.")
+                val total = c.contentLengthLong
+                val out = java.io.ByteArrayOutputStream(if (total > 0) total.toInt() else 1 shl 20)
+                c.inputStream.use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        onProgress(out.size().toLong(), total)
+                    }
+                }
+                out.toByteArray()
+            } finally {
+                c.disconnect()
+            }
+        }
 }
 
 /**

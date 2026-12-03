@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(library: Library, ai: AiKit, extra: (@Composable () -> Unit)? = null) {
+fun SettingsScreen(library: Library, state: AppState, extra: (@Composable () -> Unit)? = null) {
+    val ai = state.ai
     val s = ai.settings
     val cs = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
@@ -116,11 +117,12 @@ fun SettingsScreen(library: Library, ai: AiKit, extra: (@Composable () -> Unit)?
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(src.longLabel, Modifier.weight(1f))
                         val n = library.counts[src] ?: 0
-                        Text(if (n == 0 && src == Source.Adam) "Not in this build" else formatCount(n), color = cs.onSurfaceVariant)
+                        Text(if (n == 0 && src == Source.Adam) "Not installed" else formatCount(n), color = cs.onSurfaceVariant)
                     }
                 }
             }
         }
+        if (!state.medlineBundled) item { MedlineCard(state) }
         item { SectionTitle("About") }
         item {
             CardSurface {
@@ -131,5 +133,63 @@ fun SettingsScreen(library: Library, ai: AiKit, extra: (@Composable () -> Unit)?
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MedlineCard(state: AppState) {
+    val cs = MaterialTheme.colorScheme
+    val uri = LocalUriHandler.current
+    val status = state.medlineStatus
+    var confirm by remember { mutableStateOf(false) }
+    val busy = status is MedlineStatus.Downloading || status is MedlineStatus.Converting
+
+    CardSurface {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("MEDLINE layer", style = MaterialTheme.typography.titleSmall)
+            Text(
+                if (state.medlineInstalled) "Installed on this device. Abbreviations from MEDLINE are searchable, with how often each meaning is used. They are marked as guesses to check."
+                else "Adds tens of thousands of abbreviations mined from MEDLINE, with how often each meaning is used. It is not included in the app: it is downloaded to this device only when you ask (${Medline.SIZE_LABEL}).",
+                style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+            )
+            when (status) {
+                is MedlineStatus.Downloading -> {
+                    if (status.fraction != null) LinearProgressIndicator(progress = { status.fraction }, Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Downloading…", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+                MedlineStatus.Converting -> {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Checking and building the layer…", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+                is MedlineStatus.Failed -> Text(status.message, style = MaterialTheme.typography.bodySmall, color = cs.error)
+                MedlineStatus.Idle -> {}
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.medlineInstalled) {
+                    PillButton("Remove", { state.removeMedline() }, style = PillStyle.Outline, enabled = !busy)
+                } else {
+                    PillButton(if (status is MedlineStatus.Failed) "Try again" else "Download", { state.dismissMedlineError(); confirm = true }, style = PillStyle.Filled, enabled = !busy)
+                }
+                LinkText("About ADAM") { uri.openUri("https://doi.org/10.1093/bioinformatics/btl480") }
+            }
+        }
+    }
+
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text("Download the MEDLINE layer?") },
+            text = {
+                Text(
+                    "Acronome will download the ADAM abbreviation database (${Medline.SIZE_LABEL}) from GitHub, check it against a fixed checksum " +
+                        "and build the layer on this device. ADAM is published under the GNU GPL by Zhou, Torvik & Smalheiser (2006) and the " +
+                        "Medical Abbreviation Meta-Inventory; it stays separate from the app and is not redistributed by it. " +
+                        "Nothing about you is sent.",
+                )
+            },
+            confirmButton = { TextButton({ confirm = false; state.installMedline() }) { Text("Download") } },
+            dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
+        )
     }
 }

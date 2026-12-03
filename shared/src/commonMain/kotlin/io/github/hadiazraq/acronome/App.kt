@@ -67,7 +67,7 @@ private fun MainTabs(library: Library, state: AppState, desktop: DesktopOptions)
                     Tab.Expand -> ExpandScreen(library, state.store)
                     Tab.Cards -> CardsScreen(library, state.store)
                     Tab.Mine -> MineScreen(state.store)
-                    Tab.Settings -> SettingsScreen(library, state.ai, desktop.extraSettings)
+                    Tab.Settings -> SettingsScreen(library, state, desktop.extraSettings)
                 }
             }
         }

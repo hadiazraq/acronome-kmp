@@ -30,6 +30,10 @@ class HttpResponse(val status: Int, val body: String)
 interface HttpClient {
     /** POSTs [body] and returns the status and body, also for non-2xx. Throws on network failure. */
     suspend fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Int = 120_000): HttpResponse
+
+    /** GETs [url] and returns the body bytes; [onProgress] gets (bytes so far, total or -1). Throws on a network failure or non-2xx status. */
+    suspend fun getBytes(url: String, timeoutMs: Int = 120_000, onProgress: (Long, Long) -> Unit = { _, _ -> }): ByteArray =
+        throw UnsupportedOperationException("This HTTP client cannot download files.")
 }
 
 interface SecretStore {
