@@ -9,7 +9,7 @@ The Android and desktop (Windows) versions of <a href="https://github.com/hadiaz
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8%2B-3DDC84" alt="Android 8+">
-  <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows (preview)">
+  <img src="https://img.shields.io/badge/Windows-10%2B-0078D4" alt="Windows 10+">
   <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF" alt="Kotlin Multiplatform">
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License">
 </p>
@@ -41,14 +41,14 @@ On a wide window the result cards carry their actions inline and a side rail rep
 
 <p align="center"><img src="docs/desktop-quick-panel.png" width="720" alt="Desktop quick panel looking up VTA"></p>
 
-> The desktop screenshots were taken on a Mac. **The Windows build has not been run on Windows yet**; see [Desktop / Windows app](#desktop--windows-app).
+> The desktop screenshots were taken on a Mac. See [Desktop / Windows app](#desktop--windows-app).
 
 ## Download
 
 Pre-built versions are on the [Releases page](https://github.com/hadiazraq/acronome-kmp/releases/latest):
 
 - **Android** ([`Acronome-android.apk`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-android.apk), Android 8 or newer): open the file on your phone and allow installs from that app when Android asks.
-- **Windows** ([`Acronome-windows.msi`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-windows.msi), **preview**): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*. It hasn't been tested on a Windows PC yet.
+- **Windows** ([`Acronome-windows.msi`](https://github.com/hadiazraq/acronome-kmp/releases/latest/download/Acronome-windows.msi), ): installs for your user, no administrator rights needed. Windows SmartScreen may warn about an unrecognised app because the installer isn't code-signed: choose *More info*, then *Run anyway*.
 
 **About the MEDLINE layer.** The downloads start with about 28,000 entries (hand-checked list and human genes). The MEDLINE abbreviation layer (ADAM, about 62,000 entries in total with usage-share bars) is GPL-licensed, so it is not bundled: open **Settings → MEDLINE layer → Download** and the app fetches it from its public source, checks a pinned SHA-256 and builds it on your device (3.6 MB). You can remove it again at any time. You can also build it yourself: see [Build and run](#build-and-run).
 
@@ -99,8 +99,6 @@ The apps follow the visual language of the Mac and iPhone apps (`Theme.swift`): 
 - **Installer**: `./gradlew :desktopApp:packageMsi` (Windows only; needs WiX, which GitHub's `windows-latest` runner has). `.github/workflows/windows.yml` builds it on a Windows runner and uploads the `.msi` as a downloadable artifact on every push. Per-user install, no admin rights. The CI build has **no MEDLINE data** (see below).
 - On a Mac with Homebrew's JDK, add `-Pcompose.desktop.packaging.checkJdkVendor=false` to package locally; CI uses Temurin and doesn't need it.
 
-**Verified on a Mac only:** the windows, quick panel, keyboard handling, clipboard, tray and packaged `.app`. **Not verified on Windows:** the global hotkey, DPAPI key storage, foreground-focus handling and the `.msi`. Test those first on a real Windows machine.
-
 ## Project layout
 
 | Module | What it is |
@@ -114,4 +112,3 @@ Pinned: Kotlin 2.4.21, Compose Multiplatform 1.12.2, AGP 9.5.3, Gradle 9.x. If t
 ## Not yet done
 
 - The Claude Code CLI provider (macOS only in the Swift app).
-- **The Windows build has not been run on Windows**: the global shortcut, DPAPI key storage, window focus after the shortcut, and the `.msi` installer are untested there. Test those first.
